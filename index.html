@@ -1,0 +1,143 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Google Sign In</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f8f9fa;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      background: white;
+      padding: 40px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      text-align: center;
+      width: 350px;
+    }
+    h1 {
+      font-weight: 400;
+      color: #202124;
+      margin-bottom: 20px;
+    }
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    #emailLoginBtn, #signOutBtn {
+      margin-top: 10px;
+      padding: 10px 20px;
+      border: none;
+      background-color: #4285f4;
+      color: white;
+      font-size: 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      width: 100%;
+    }
+    #emailLoginBtn:hover, #signOutBtn:hover {
+      background-color: #3367d6;
+    }
+    #status {
+      margin-top: 20px;
+      color: #5f6368;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Lorenz Angelo Barrera</h1>
+
+    
+    <div id="g_id_onload"
+         data-client_id="895285298690-8a4mhffb979sh97bjc029q8jarsd3a2g.apps.googleusercontent.com"
+         data-callback="handleCredentialResponse"
+         data-auto_prompt="false">
+    </div>
+    <div class="g_id_signin" data-type="standard"></div>
+
+    <hr style="margin: 30px 0;">
+
+    <input type="email" id="email" placeholder="Email">
+    <input type="password" id="password" placeholder="Password">
+    <button id="emailLoginBtn">Login with Email</button>
+
+    <p id="status">Not signed in</p>
+    <button id="signOutBtn" style="display:none;">Sign out</button>
+  </div>
+
+  <script>
+   
+    async function handleCredentialResponse(response) {
+      const idToken = response.credential;
+
+      const res = await fetch('/api/auth/google', {
+        method: "POST",
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+        credentials: "include"
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        document.getElementById('status').textContent = `Signed in as ${data.email}`;
+        document.getElementById('signOutBtn').style.display = "inline-block";
+        
+      } else {
+        document.getElementById('status').textContent = `Sign-in failed: ${data.error}`;
+      }
+    }
+
+    document.getElementById("signOutBtn").addEventListener('click', async () => {
+      await fetch('/api/auth/signout', { method: "POST", credentials: "include" });
+      document.getElementById('status').textContent = "Not signed in";
+      document.getElementById('signOutBtn').style.display = "none";
+      google.accounts.id.disableAutoSelect();
+    });
+
+    
+    document.getElementById("emailLoginBtn").addEventListener('click', async () => {
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+
+      if (!email || !password) {
+        document.getElementById('status').textContent = "Please enter both email and password.";
+        return;
+      }
+
+      const res = await fetch('/api/auth/email', {
+        method: "POST",
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+        credentials: "include"
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        document.getElementById('status').textContent = `Signed in as ${data.email}`;
+        document.getElementById('signOutBtn').style.display = "inline-block";
+        setTimeout(() => window.location.href = "/dashboard.html", 1000);
+      } else {
+        document.getElementById('status').textContent = `Login failed: ${data.error}`;
+      }
+    });
+  </script>
+</body>
+</html>
